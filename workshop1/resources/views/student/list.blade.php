@@ -7,7 +7,9 @@
 
     @include('partials.errors')
 
-    <a href="{{ route('students.create') }}">Create Student</a>
+    @can('access-admin')
+        <a href="{{ route('students.create') }}">Create Student</a>
+    @endcan
 
     <br><br>
 
@@ -30,12 +32,14 @@
                     <td>{{ $student->phone }}</td>
                     <td>
                         <a href="{{ route('students.show', $student->id) }}">View</a>
-                        <a href="{{ route('students.edit', $student->id) }}">Edit</a>
-                        <form action="{{ route('students.destroy', $student->id) }}" method="POST" style="display:inline">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit">Delete</button>
-                        </form>
+                        @can('access-admin')
+                            <a href="{{ route('students.edit', $student->id) }}">Edit</a>
+                            <form action="{{ route('students.destroy', $student->id) }}" method="POST" style="display:inline">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit">Delete</button>
+                            </form>
+                        @endcan
                     </td>
                 </tr>
             @empty

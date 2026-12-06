@@ -13,7 +13,9 @@
     <p><strong>Date of Birth:</strong> {{ $student->date_of_birth?->format('d M Y') }}</p>
     <p><strong>Age:</strong> {{ $student->age ?? 'Not available' }}</p>
 
-    <a href="{{ route('students.edit', $student) }}">Edit Student</a>
+    @can('access-admin')
+        <a href="{{ route('students.edit', $student) }}">Edit Student</a>
+    @endcan
     <br><br>
     <a href="{{ route('students.index') }}">Back to Students</a>
 @endsection

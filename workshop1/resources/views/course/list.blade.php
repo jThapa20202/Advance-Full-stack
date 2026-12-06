@@ -7,7 +7,9 @@
 
     @include('partials.errors')
 
-    <a href="{{ route('courses.create') }}">Create Course</a>
+    @can('manage-course')
+        <a href="{{ route('courses.create') }}">Create Course</a>
+    @endcan
 
     <table border="1" cellpadding="10">
         <thead>
@@ -32,12 +34,14 @@
                     <td>{{ $course->is_active ? 'Yes' : 'No' }}</td>
                     <td>
                         <a href="{{ route('courses.show', $course->id) }}">View</a>
-                        <a href="{{ route('courses.edit', $course->id) }}">Edit</a>
-                        <form action="{{ route('courses.destroy', $course->id) }}" method="POST" style="display:inline">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit">Delete</button>
-                        </form>
+                        @can('manage-course')
+                            <a href="{{ route('courses.edit', $course->id) }}">Edit</a>
+                            <form action="{{ route('courses.destroy', $course->id) }}" method="POST" style="display:inline">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit">Delete</button>
+                            </form>
+                        @endcan
                     </td>
                 </tr>
             @empty
