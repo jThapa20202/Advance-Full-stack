@@ -1,16 +1,23 @@
 <!DOCTYPE html>
 <html>
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Training Institute')</title>
+    <link rel="stylesheet" href="{{ asset('css/forms.css') }}">
 </head>
 <body>
-    <x-navbar />
-    <hr>
+    <div class="site-shell">
+        <x-navbar />
+        <hr>
 
-    @if(session('success'))
-        <p>{{ session('success') }}</p>
-    @endif
+        @if(session('success'))
+            <p role="status">{{ session('success') }}</p>
+        @endif
 
-    @yield('content')
+        <main>
+            @yield('content')
+        </main>
+    </div>
 </body>
 </html>
