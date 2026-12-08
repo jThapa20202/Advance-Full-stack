@@ -5,13 +5,16 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCourseRequest;
 use App\Http\Requests\UpdateCourseRequest;
 use App\Models\Course;
+use Illuminate\Http\Request;
 
 class CourseController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         return view('course.list', [
-            'courses' => Course::all(),
+            'courses' => $request->user()->role === 'admin'
+                ? Course::latest()->get()
+                : $request->user()->courses()->latest()->get(),
         ]);
     }
 
@@ -22,7 +25,7 @@ class CourseController extends Controller
 
     public function store(StoreCourseRequest $request)
     {
-        $course = Course::create($request->validated());
+        $course = $request->user()->courses()->create($request->validated());
 
         return redirect()
             ->route('courses.index')
