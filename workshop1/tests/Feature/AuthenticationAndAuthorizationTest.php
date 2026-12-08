@@ -93,6 +93,31 @@ test('course and student routes require authentication and logout clears access'
     $this->get(route('courses.index'))->assertRedirect(route('login'));
 });
 
+test('navbar shows the authenticated users name and role', function () {
+    $user = User::factory()->create([
+        'name' => 'Workshop Member',
+        'role' => 'user',
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('courses.index'))
+        ->assertOk()
+        ->assertSeeText('Signed in as')
+        ->assertSeeText('Workshop Member')
+        ->assertSeeText('User');
+
+    $admin = User::factory()->create([
+        'name' => 'Workshop Admin',
+        'role' => 'admin',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('courses.index'))
+        ->assertOk()
+        ->assertSeeText('Workshop Admin')
+        ->assertSeeText('Admin');
+});
+
 test('users create owned courses and cannot access another users courses', function () {
     $owner = User::factory()->create();
     $otherUser = User::factory()->create();
