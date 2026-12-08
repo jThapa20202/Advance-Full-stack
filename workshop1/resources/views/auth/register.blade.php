@@ -13,7 +13,7 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('register.store') }}">
+    <form class="stacked-form" method="POST" action="{{ route('register.store') }}">
         @csrf
 
         <label for="name">Name</label>
