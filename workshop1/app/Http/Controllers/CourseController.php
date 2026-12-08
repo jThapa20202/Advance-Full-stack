@@ -6,6 +6,7 @@ use App\Http\Requests\StoreCourseRequest;
 use App\Http\Requests\UpdateCourseRequest;
 use App\Models\Course;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class CourseController extends Controller
 {
@@ -34,6 +35,8 @@ class CourseController extends Controller
 
     public function show(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         return view('course.detail', [
             'course' => $course,
         ]);
@@ -41,6 +44,8 @@ class CourseController extends Controller
 
     public function edit(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         return view('course.edit', [
             'course' => $course,
         ]);
@@ -48,6 +53,7 @@ class CourseController extends Controller
 
     public function update(UpdateCourseRequest $request, Course $course)
     {
+        Gate::authorize('manage-course', $course);
         $course->update($request->validated());
 
         return redirect()
@@ -57,6 +63,7 @@ class CourseController extends Controller
 
     public function destroy(Course $course)
     {
+        Gate::authorize('manage-course', $course);
         $course->delete();
 
         return redirect()
