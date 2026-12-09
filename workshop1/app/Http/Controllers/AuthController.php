@@ -28,7 +28,9 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('courses.index'));
+        return redirect()
+            ->intended(route('courses.index'))
+            ->with('success', 'Logged in successfully.');
     }
 
     public function showRegister()
@@ -53,7 +55,9 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('courses.index');
+        return redirect()
+            ->route('courses.index')
+            ->with('success', 'Registered successfully.');
     }
 
     public function logout(Request $request)
@@ -63,6 +67,8 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect()
+            ->route('login')
+            ->with('success', 'Logged out successfully.');
     }
 }
