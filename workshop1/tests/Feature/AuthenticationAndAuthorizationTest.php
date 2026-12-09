@@ -31,7 +31,8 @@ test('registration creates a hashed regular user and ignores submitted role', fu
 
     $user = User::where('email', 'new@example.com')->firstOrFail();
 
-    $response->assertRedirect(route('courses.index'));
+    $response->assertRedirect(route('courses.index'))
+        ->assertSessionHas('success', 'Registered successfully.');
     $this->assertAuthenticatedAs($user);
     expect($user->role)->toBe('user')
         ->and(Hash::check('StrongPass123', $user->password))->toBeTrue();
@@ -67,7 +68,8 @@ test('login authenticates valid credentials and rejects invalid credentials gene
     $this->post(route('login.store'), [
         'email' => $user->email,
         'password' => 'StrongPass123',
-    ])->assertRedirect(route('courses.index'));
+    ])->assertRedirect(route('courses.index'))
+        ->assertSessionHas('success', 'Logged in successfully.');
 
     $this->assertAuthenticatedAs($user);
     expect(session()->getId())->not->toBe($sessionId);
@@ -87,7 +89,8 @@ test('course and student routes require authentication and logout clears access'
 
     $this->actingAs(User::factory()->create())
         ->post(route('logout'))
-        ->assertRedirect(route('login'));
+        ->assertRedirect(route('login'))
+        ->assertSessionHas('success', 'Logged out successfully.');
 
     $this->assertGuest();
     $this->get(route('courses.index'))->assertRedirect(route('login'));
