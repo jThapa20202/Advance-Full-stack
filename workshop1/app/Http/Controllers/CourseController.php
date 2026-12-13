@@ -6,6 +6,8 @@ use App\Http\Requests\StoreCourseRequest;
 use App\Http\Requests\UpdateCourseRequest;
 use App\Models\Course;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -47,6 +49,13 @@ class CourseController extends Controller
         ]);
     }
 
+    public function deleteConfirmation(Course $course): View
+    {
+        Gate::authorize('manage-course');
+
+        return view('course.partials.delete-confirmation', compact('course'));
+    }
+
     public function edit(Course $course): View|RedirectResponse
     {
         if ($redirect = $this->authorizationRedirect()) {
@@ -71,13 +80,19 @@ class CourseController extends Controller
             ->with('success', 'Course updated successfully!');
     }
 
-    public function destroy(Course $course): RedirectResponse
+    public function destroy(Request $request, Course $course): RedirectResponse|Response
     {
-        if ($redirect = $this->authorizationRedirect()) {
+        if ($request->ajax()) {
+            Gate::authorize('manage-course');
+        } elseif ($redirect = $this->authorizationRedirect()) {
             return $redirect;
         }
 
         $course->delete();
+
+        if ($request->ajax()) {
+            return response()->noContent();
+        }
 
         return redirect()
             ->route('courses.index')

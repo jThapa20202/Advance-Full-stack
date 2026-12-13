@@ -11,6 +11,7 @@
         <a href="{{ route('courses.create') }}">Create Course</a>
     @endcan
 
+    <div id="course-list">
     <table border="1" cellpadding="10">
         <thead>
             <tr>
@@ -25,7 +26,7 @@
         </thead>
         <tbody>
             @forelse($courses as $course)
-                <tr>
+                <tr data-course-id="{{ $course->id }}">
                     <td>{{ $course->id }}</td>
                     <td>{{ $course->name }}</td>
                     <td>{{ $course->duration }}</td>
@@ -36,11 +37,12 @@
                         <a href="{{ route('courses.show', $course->id) }}">View</a>
                         @can('manage-course')
                             <a href="{{ route('courses.edit', $course->id) }}">Edit</a>
-                            <form action="{{ route('courses.destroy', $course->id) }}" method="POST" style="display:inline">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit">Delete</button>
-                            </form>
+                            <button
+                                type="button"
+                                data-open-delete
+                                data-course-id="{{ $course->id }}"
+                                data-confirmation-url="{{ route('courses.delete-confirmation', $course) }}"
+                            >Delete</button>
                         @endcan
                     </td>
                 </tr>
@@ -51,4 +53,17 @@
             @endforelse
         </tbody>
     </table>
+    </div>
+
+    <dialog id="course-delete-modal" aria-labelledby="course-delete-title">
+        <div class="modal-header">
+            <h2 id="course-delete-title">Confirm deletion</h2>
+            <button type="button" data-modal-close aria-label="Close">×</button>
+        </div>
+        <div class="modal-body"></div>
+    </dialog>
 @endsection
+
+@push('scripts')
+    <script src="{{ asset('js/courses.js') }}" defer></script>
+@endpush

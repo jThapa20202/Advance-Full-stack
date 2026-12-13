@@ -2,6 +2,7 @@
 <html>
 <head>
     <title>@yield('title', 'Training Institute')</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
 </head>
 <body>
     <nav>
@@ -32,5 +33,6 @@
     @endif
 
     @yield('content')
+    @stack('scripts')
 </body>
 </html>

@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Course;
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -154,4 +156,113 @@ test('guests are redirected to login and regular users cannot manage courses', f
         ->assertRedirect(route('courses.index'));
 
     $this->assertDatabaseMissing('courses', ['name' => 'Unauthorized Course']);
+});
+
+test('students can search asynchronously by name email or phone', function () {
+    $user = User::factory()->create();
+    $matchingStudent = Student::create([
+        'name' => 'Ariana Student',
+        'email' => 'ariana@example.com',
+        'phone' => '5551234567',
+    ]);
+    Student::create([
+        'name' => 'Taylor Student',
+        'email' => 'taylor@example.com',
+        'phone' => '5559876543',
+    ]);
+
+    $this->actingAs($user)
+        ->withHeaders([
+            'Accept' => 'application/json',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])
+        ->get(route('students.index', ['search' => 'ariana@example.com']))
+        ->assertOk()
+        ->assertExactJson([[
+            'id' => $matchingStudent->id,
+            'name' => 'Ariana Student',
+            'email' => 'ariana@example.com',
+            'phone' => '5551234567',
+        ]]);
+});
+
+test('admins can fetch delete confirmation and delete asynchronously', function () {
+    $admin = User::factory()->create();
+    $admin->forceFill(['role' => 'admin'])->save();
+    $student = Student::create([
+        'name' => 'Delete Me',
+        'email' => 'delete-me@example.com',
+        'phone' => '5551234567',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('students.delete-confirmation', $student))
+        ->assertOk()
+        ->assertSee('Are you sure you want to delete this student?')
+        ->assertSee($student->name);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('students.delete-confirmation', $student))
+        ->assertForbidden();
+
+    $this->actingAs(User::factory()->create())
+        ->withHeaders([
+            'Accept' => 'application/json',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])
+        ->delete(route('students.destroy', $student))
+        ->assertForbidden();
+    $this->assertDatabaseHas('students', ['id' => $student->id]);
+
+    $this->actingAs($admin)
+        ->withHeader('X-Requested-With', 'XMLHttpRequest')
+        ->delete(route('students.destroy', $student))
+        ->assertNoContent();
+
+    $this->assertDatabaseMissing('students', ['id' => $student->id]);
+});
+
+test('admins can confirm course deletion and delete asynchronously', function () {
+    $admin = User::factory()->create();
+    $admin->forceFill(['role' => 'admin'])->save();
+    $course = Course::create([
+        'name' => 'Course to Delete',
+        'duration' => 4,
+        'fee' => 100,
+        'difficulty' => 'Easy',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('courses.index'))
+        ->assertOk()
+        ->assertSee('data-open-delete', false)
+        ->assertSee('js/courses.js');
+
+    $this->actingAs($admin)
+        ->get(route('courses.delete-confirmation', $course))
+        ->assertOk()
+        ->assertSee('Are you sure you want to delete this course?')
+        ->assertSee($course->name);
+
+    $user = User::factory()->create();
+    $this->actingAs($user)
+        ->get(route('courses.delete-confirmation', $course))
+        ->assertForbidden();
+
+    $this->actingAs($user)
+        ->withHeaders([
+            'Accept' => 'application/json',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])
+        ->delete(route('courses.destroy', $course))
+        ->assertForbidden();
+    $this->assertDatabaseHas('courses', ['id' => $course->id]);
+
+    $this->actingAs($admin)
+        ->withHeader('X-Requested-With', 'XMLHttpRequest')
+        ->delete(route('courses.destroy', $course))
+        ->assertNoContent();
+
+    $this->assertDatabaseMissing('courses', ['id' => $course->id]);
 });

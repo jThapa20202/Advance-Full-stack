@@ -19,6 +19,10 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/students/{student}/delete-confirmation', [StudentController::class, 'deleteConfirmation'])
+        ->name('students.delete-confirmation');
+    Route::get('/courses/{course}/delete-confirmation', [CourseController::class, 'deleteConfirmation'])
+        ->name('courses.delete-confirmation');
     Route::resource('students', StudentController::class);
     Route::resource('courses', CourseController::class);
 });
