@@ -171,5 +171,70 @@ test('administrators manage other users courses and students are shared', functi
     $this->actingAs(User::factory()->create())
         ->get(route('students.index'))
         ->assertOk()
-        ->assertSee($student->name);
+        ->assertSee('student-table-body', false);
+
+    $this->getJson(route('students.data'))
+        ->assertOk()
+        ->assertJsonFragment(['name' => $student->name]);
+});
+
+test('course search respects course ownership and supports administrators', function () {
+    $owner = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $ownedCourse = $owner->courses()->create(validCourseAttributes());
+    $otherCourse = $otherUser->courses()->create(array_merge(validCourseAttributes(), [
+        'name' => 'Advanced Laravel',
+    ]));
+
+    $ownedResponse = $this->actingAs($owner)
+        ->getJson(route('courses.search', ['search' => 'Laravel']))
+        ->assertOk();
+
+    $ownedNames = collect($ownedResponse->json())->pluck('name')->all();
+    expect($ownedNames)->toContain($ownedCourse->name);
+    expect($ownedNames)->not->toContain($otherCourse->name);
+
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)
+        ->getJson(route('courses.search', ['search' => 'Laravel']))
+        ->assertOk()
+        ->assertJsonFragment(['name' => $ownedCourse->name])
+        ->assertJsonFragment(['name' => $otherCourse->name]);
+});
+
+test('student index uses fetched data and data endpoint searches and paginates', function () {
+    $user = User::factory()->create();
+
+    for ($index = 1; $index <= 12; $index++) {
+        Student::create([
+            'name' => "Student {$index}",
+            'email' => "student{$index}@example.com",
+            'phone' => "555-01{$index}",
+        ]);
+    }
+
+    Student::create([
+        'name' => 'John Search',
+        'email' => 'john@example.com',
+        'phone' => '555-9999',
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('students.index'))
+        ->assertOk()
+        ->assertSee('student-table-body', false)
+        ->assertDontSee('John Search');
+
+    $this->getJson(route('students.data', ['page' => 1]))
+        ->assertOk()
+        ->assertJsonPath('current_page', 1)
+        ->assertJsonPath('last_page', 2)
+        ->assertJsonCount(10, 'students');
+
+    $this->getJson(route('students.data', ['search' => 'john', 'page' => 1]))
+        ->assertOk()
+        ->assertJsonCount(1, 'students')
+        ->assertJsonFragment(['name' => 'John Search'])
+        ->assertJsonPath('last_page', 1);
 });
